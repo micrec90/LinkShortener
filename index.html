@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Shortener</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 560px;
+      margin: 4rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+    }
+    input[type="url"] {
+      flex: 1;
+      padding: 0.65rem 0.75rem;
+      font-size: 1rem;
+    }
+    button {
+      padding: 0.65rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      display: none;
+    }
+    #error {
+      margin-top: 0.75rem;
+      color: #b91c1c;
+      min-height: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+	<h1>Link Shortener</h1>
+	<p>Paste a long URL below to generate a short redirect link.</p>
+	
+	<form id="shorten-form">
+		<input type="url" id="url-input" name="url" placeholder="https://example.com/very/long/path" required />
+		<button type="submit" id="submit-btn">Shorten</button>
+	</form>
+	
+	<div id="error" role="alert"></div>
+	
+	<div id="result">
+		<div><strong>Short Link:</strong> <a id="short-link" href="#" target="_blank" rel="noopener"></a></div>
+		<button type="button" id="copy-btn" style="margin-top: 0.5rem;">Copy Link</button>
+	</div>
+	
+	<script>
+		const form = document.getElementById('shorten-form');
+		const urlInput = document.getElementById('url-input');
+		const submitBtn = document.getElementById('submit-btn');
+		const errorBox = document.getElementById('error');
+		const resultBox = document.getElementById('result');
+		const shortLinkEl = document.getElementById('short-link');
+		const copyBtn = document.getElementById('copy-btn');
+		
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			errorBox.textContent = '';
+			resultBox.style.display = 'none';
+			submitBtn.disabled = true;
+			submitBtn.textContent = 'Shortening...';
+			
+			try {
+				const response = await fetch('shorten.php', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ url: urlInput.value.trim() })
+				});
+				
+				const data = await response.json();
+				
+				if(!response.ok) {
+					errorBox.textContent = data.error || 'Something went wrong.';
+					return;
+				}
+				
+				shortLinkEl.href = data.short_url;
+				shortLinkEl.textContent = data.short_url;
+				copyBtn.textContent = 'Copy Link';
+				resultBox.style.display = 'block';
+			} catch (err) {
+				errorBox.textContent = 'Network error while contacting server.';
+			} finally {
+				submitBtn.disabled = false;
+				submitBtn.textContent = 'Shorten';
+			}
+		});
+		
+		copyBtn.addEventListener('click', async () => {
+			const textToCopy = shortLinkEl.textContent;
+			if (!textToCopy) return;
+			
+			try {
+				await navigator.clipboard.writeText(textToCopy);
+				copyBtn.textContent = 'Copied!';
+			} catch {
+				errorBox.textContent = 'Could not copy automatically—please copy the link manually.';
+			}
+		});
+	</script>
+</body>
+</html>
