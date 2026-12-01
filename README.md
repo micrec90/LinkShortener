@@ -1,0 +1,1 @@
+Does the world need another URL shortener? No. Did I build one anyway with vanilla JS, PHP, and a flat JSON file just to prove I can handle HTTP requests without installing 400 npm packages? Unfortunately, yes.
